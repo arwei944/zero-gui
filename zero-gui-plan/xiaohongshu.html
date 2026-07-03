@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小红书 - 标记我的生活</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #f5f5f5; color: #333; overflow-x: hidden;
+    }
+    a { text-decoration: none; color: inherit; }
+    button { border: none; background: none; cursor: pointer; font-family: inherit; }
+    img { display: block; width: 100%; }
+
+    .top-nav {
+      position: fixed; top: 0; left: 0; right: 0; height: 64px;
+      background: #fff; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; z-index: 1000; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .nav-left { display: flex; align-items: center; gap: 24px; flex: 1; }
+    .logo {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 22px; font-weight: 700; color: #ff2442; letter-spacing: 1px;
+      white-space: nowrap; cursor: pointer;
+    }
+    .logo svg { width: 32px; height: 32px; fill: #ff2442; }
+    .search-bar {
+      display: flex; align-items: center; background: #f5f5f5;
+      border-radius: 20px; padding: 8px 16px; width: 400px; gap: 8px;
+    }
+    .search-bar svg { width: 16px; height: 16px; fill: #999; flex-shrink: 0; }
+    .search-bar input {
+      border: none; background: transparent; outline: none; font-size: 14px;
+      color: #333; width: 100%;
+    }
+    .search-bar input::placeholder { color: #bbb; }
+    .nav-right { display: flex; align-items: center; gap: 20px; }
+    .nav-icon-btn {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      width: 40px; height: 40px; border-radius: 50%; transition: background 0.2s; cursor: pointer;
+    }
+    .nav-icon-btn:hover { background: #f5f5f5; }
+    .nav-icon-btn svg { width: 22px; height: 22px; fill: #666; }
+    .nav-icon-btn .badge {
+      position: absolute; top: 2px; right: 2px; background: #ff2442; color: #fff;
+      font-size: 10px; width: 16px; height: 16px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; font-weight: 600;
+    }
+    .nav-avatar {
+      width: 32px; height: 32px; border-radius: 50%; object-fit: cover;
+      cursor: pointer; border: 2px solid #fff; box-shadow: 0 0 0 1px #eee;
+    }
+    .publish-btn {
+      display: flex; align-items: center; gap: 4px; background: #ff2442; color: #fff;
+      padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: 500;
+      transition: background 0.2s;
+    }
+    .publish-btn:hover { background: #e02030; }
+    .publish-btn svg { width: 14px; height: 14px; fill: #fff; }
+
+    .main-layout { display: flex; padding-top: 64px; min-height: 100vh; }
+
+    .sidebar {
+      position: fixed; top: 64px; left: 0; width: 200px; height: calc(100vh - 64px);
+      background: #fff; padding: 16px 12px; overflow-y: auto;
+      border-right: 1px solid #f0f0f0; z-index: 500;
+    }
+    .sidebar-section { margin-bottom: 20px; }
+    .sidebar-title { font-size: 12px; color: #999; padding: 0 12px 8px; font-weight: 500; }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+      border-radius: 8px; cursor: pointer; transition: background 0.15s; margin-bottom: 2px;
+    }
+    .sidebar-item:hover { background: #f5f5f5; }
+    .sidebar-item.active { background: #fff0f3; }
+    .sidebar-item.active .sidebar-icon svg { fill: #ff2442; }
+    .sidebar-item.active .sidebar-label { color: #ff2442; font-weight: 600; }
+    .sidebar-icon { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .sidebar-icon svg { width: 20px; height: 20px; fill: #666; }
+    .sidebar-label { font-size: 14px; color: #333; }
+
+    .content { margin-left: 200px; flex: 1; padding: 20px 24px 80px; }
+
+    .masonry { column-count: 5; column-gap: 16px; }
+    .note-card {
+      break-inside: avoid; margin-bottom: 16px; border-radius: 8px;
+      overflow: hidden; background: #fff; cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .note-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+    .card-img-wrap { position: relative; width: 100%; border-radius: 8px 8px 0 0; overflow: hidden; }
+    .card-img-wrap img { width: 100%; height: auto; object-fit: cover; display: block; }
+    .card-type-tag {
+      position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.35); color: #fff;
+      font-size: 11px; padding: 2px 8px; border-radius: 4px; backdrop-filter: blur(4px);
+    }
+    .card-video-duration {
+      position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.5);
+      color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 4px;
+    }
+    .card-body { padding: 10px 12px 12px; }
+    .card-title {
+      font-size: 14px; color: #333; line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; margin-bottom: 10px;
+    }
+    .card-footer { display: flex; align-items: center; justify-content: space-between; }
+    .card-user { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+    .card-user-avatar { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .card-user-name { font-size: 12px; color: #999; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-like { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+    .card-like svg { width: 14px; height: 14px; fill: #999; }
+    .card-like span { font-size: 12px; color: #999; }
+
+    .mobile-nav {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0; height: 56px;
+      background: #fff; border-top: 1px solid #f0f0f0; z-index: 1000;
+      justify-content: space-around; align-items: center; padding: 0 8px;
+    }
+    .mobile-nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 12px; cursor: pointer; }
+    .mobile-nav-item svg { width: 22px; height: 22px; fill: #666; }
+    .mobile-nav-item.active svg { fill: #ff2442; }
+    .mobile-nav-item span { font-size: 10px; color: #666; }
+    .mobile-nav-item.active span { color: #ff2442; font-weight: 600; }
+
+    @media (max-width: 1400px) { .masonry { column-count: 4; } }
+    @media (max-width: 1100px) {
+      .masonry { column-count: 3; }
+      .sidebar { display: none; }
+      .content { margin-left: 0; }
+    }
+    @media (max-width: 768px) {
+      .top-nav { padding: 0 12px; }
+      .search-bar { width: auto; flex: 1; }
+      .nav-right .nav-icon-btn, .nav-right .publish-btn { display: none; }
+      .masonry { column-count: 2; }
+      .content { padding: 12px 8px 72px; }
+      .mobile-nav { display: flex; }
+    }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #ddd; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #ccc; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-left">
+      <div class="logo">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/></svg>
+        小红书
+      </div>
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input type="text" placeholder="搜索你感兴趣的内容" />
+      </div>
+    </div>
+    <div class="nav-right">
+      <div class="nav-icon-btn" title="消息">
+        <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V6h16v12z"/></svg>
+        <span class="badge">3</span>
+      </div>
+      <div class="nav-icon-btn" title="购物车">
+        <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+      </div>
+      <div class="nav-icon-btn" title="创作者中心">
+        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+      </div>
+      <div class="nav-icon-btn" title="更多">
+        <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+      </div>
+      <img class="nav-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=xhsuser" alt="头像" />
+      <button class="publish-btn">
+        <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        发布
+      </button>
+    </div>
+  </nav>
+
+  <div class="main-layout">
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-item active">
+          <div class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></div>
+          <span class="sidebar-label">首页</span>
+        </div>
+        <div class="sidebar-item">
+          <div class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg></div>
+          <span class="sidebar-label">购物</span>
+        </div>
+        <div class="sidebar-item">
+          <div class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+          <span class="sidebar-label">消息</span>
+        </div>
+        <div class="sidebar-item">
+          <div class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div>
+          <span class="sidebar-label">我</span>
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-title">发现</div>
+        <div class="sidebar-item">
+          <div class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg></div>
+          <span class="sidebar-label">穿搭</span>
+        </div>
+        <div class="sidebar-item">
+          <div class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></div>
+          <span class="sidebar-label">美食</span>
+        </div>
+        <div class="sidebar-item">
+          <div class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+          <span class="sidebar-label">彩妆</span>
+        </div>
+        <div class="sidebar-item">
+          <div class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2z"/></svg></div>
+          <span class="sidebar-label">影视</span>
+        </div>
+        <div class="sidebar-item">
+          <div class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg></div>
+          <span class="sidebar-label">旅行</span>
+        </div>
+        <div class="sidebar-item">
+          <div class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.4-1.6v2.2l3.6 1.3 1-4.4z"/></svg></div>
+          <span class="sidebar-label">健身</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div class="masonry" id="noteGrid"></div>
+    </main>
+  </div>
+
+  <nav class="mobile-nav">
+    <div class="mobile-nav-item active">
+      <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      <span>首页</span>
+    </div>
+    <div class="mobile-nav-item">
+      <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+      <span>购物</span>
+    </div>
+    <div class="mobile-nav-item">
+      <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+      <span>发布</span>
+    </div>
+    <div class="mobile-nav-item">
+      <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V6h16v12z"/></svg>
+      <span>消息</span>
+    </div>
+    <div class="mobile-nav-item">
+      <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+      <span>我</span>
+    </div>
+  </nav>
+
+  <script>
+    const notes = [
+      { title: "2024春夏穿搭合集｜每一套都绝了 💕", img: "https://picsum.photos/seed/xhs1/400/520", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u1", user: "时尚博主Lily", likes: "12.3万", tag: "图文" },
+      { title: "十分钟快手早餐，上班族必看 🌟", img: "https://picsum.photos/seed/xhs2/400/300", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u2", user: "美食小当家", likes: "8.7万", tag: "视频", duration: "03:24" },
+      { title: "大牌彩妆测评，这些闭眼入 🎨", img: "https://picsum.photos/seed/xhs3/400/500", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u3", user: "化妆师小美", likes: "23.1万", tag: "图文" },
+      { title: "云南旅行Vlog｜大理丽江超全攻略 🏔️", img: "https://picsum.photos/seed/xhs4/400/280", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u4", user: "旅行达人阿凯", likes: "45.6万", tag: "视频", duration: "08:15" },
+      { title: "租房改造｜小户型变大平层 ✨", img: "https://picsum.photos/seed/xhs5/400/550", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u5", user: "家居控小花", likes: "67.2万", tag: "图文" },
+      { title: "减脂餐打卡 Day30 掉了12斤 💪", img: "https://picsum.photos/seed/xhs6/400/360", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u6", user: "健身小达人", likes: "5.4万", tag: "视频", duration: "01:48" },
+      { title: "韩系妆容教程，清透伪素颜 🌸", img: "https://picsum.photos/seed/xhs7/400/480", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u7", user: "美妆博主Mia", likes: "91.3万", tag: "图文" },
+      { title: "周末探店｜藏在巷子里的宝藏咖啡店 ☕", img: "https://picsum.photos/seed/xhs8/400/340", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u8", user: "城市探索者", likes: "3.2万", tag: "图文" },
+      { title: "新手必学！超详细眼妆画法教学 👁️", img: "https://picsum.photos/seed/xhs9/400/420", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u9", user: "化妆师Anny", likes: "15.8万", tag: "视频", duration: "05:30" },
+      { title: "三亚亲子游攻略，带娃超省心 👨‍👩‍👧", img: "https://picsum.photos/seed/xhs10/400/300", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u10", user: "辣妈日记", likes: "28.9万", tag: "图文" },
+      { title: "大学生宿舍收纳神器，均价十元 🛒", img: "https://picsum.photos/seed/xhs11/400/450", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u11", user: "宿舍改造家", likes: "7.6万", tag: "视频", duration: "02:15" },
+      { title: "日式拉面测评，这家店我吃了10次 🍜", img: "https://picsum.photos/seed/xhs12/400/320", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u12", user: "吃货小王", likes: "4.1万", tag: "视频", duration: "06:20" },
+      { title: "平价护肤好物｜月薪三千也能精致 🌿", img: "https://picsum.photos/seed/xhs13/400/500", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u13", user: "护肤小白", likes: "19.5万", tag: "图文" },
+      { title: "毕业季旅行｜这些地方人均1500 🎓", img: "https://picsum.photos/seed/xhs14/400/380", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u14", user: "穷游达人", likes: "33.7万", tag: "图文" },
+      { title: "居家健身计划，不用器械也能瘦 🏋️‍♀️", img: "https://picsum.photos/seed/xhs15/400/460", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u15", user: "私人教练Amy", likes: "56.2万", tag: "视频", duration: "12:45" },
+      { title: "iPhone拍照技巧，轻松拍出氛围感 📸", img: "https://picsum.photos/seed/xhs16/400/340", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u16", user: "摄影小课堂", likes: "41.0万", tag: "图文" },
+      { title: "考研经验分享｜上岸985 💯", img: "https://picsum.photos/seed/xhs17/400/290", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u17", user: "学霸日记", likes: "72.4万", tag: "图文" },
+      { title: "养猫新手入门，猫咪用品清单 🐱", img: "https://picsum.photos/seed/xhs18/400/410", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u18", user: "铲屎官小王", likes: "11.8万", tag: "图文" },
+      { title: "日系穿搭灵感，氛围感拉满 👗", img: "https://picsum.photos/seed/xhs19/400/530", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u19", user: "日系控", likes: "6.9万", tag: "视频", duration: "02:10" },
+      { title: "自制低卡甜品，减肥也能吃 🍰", img: "https://picsum.photos/seed/xhs20/400/370", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=u20", user: "甜品师小糖", likes: "9.3万", tag: "图文" },
+    ];
+
+    const grid = document.getElementById('noteGrid');
+    notes.forEach(note => {
+      const card = document.createElement('div');
+      card.className = 'note-card';
+      card.innerHTML = `
+        <div class="card-img-wrap">
+          <img src="${note.img}" alt="${note.title}" loading="lazy" />
+          <span class="card-type-tag">${note.tag}</span>
+          ${note.duration ? `<span class="card-video-duration">${note.duration}</span>` : ''}
+        </div>
+        <div class="card-body">
+          <div class="card-title">${note.title}</div>
+          <div class="card-footer">
+            <div class="card-user">
+              <img class="card-user-avatar" src="${note.avatar}" alt="" />
+              <span class="card-user-name">${note.user}</span>
+            </div>
+            <div class="card-like">
+              <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+              <span>${note.likes}</span>
+            </div>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  </script>
+</body>
+</html>

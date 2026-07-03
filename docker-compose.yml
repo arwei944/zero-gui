@@ -1,0 +1,18 @@
+version: "3.8"
+services:
+  zero-gui:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8080:8080"
+    volumes:
+      - zero-data:/data/zero
+    environment:
+      - ZERO_DATA_DIR=/data/zero
+      - ZERO_BIN=zero
+      - API_PORT=8080
+    restart: unless-stopped
+
+volumes:
+  zero-data:
